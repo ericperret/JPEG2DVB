@@ -1,0 +1,65 @@
+# ==============================================================================
+#  Nom        : jpeg2dvb_rx.pdc
+#  Projet     : JPEG2DVB, récepteur GMSK (FI 10,7 MHz → PAL)
+#  Objet      : brochage du récepteur sur MPF050TC-FCSG325I, d'après le schéma
+#               rx-gmsk.sch.dxf (projet rx-gmsk) ; noms des ports du futur j2d_rx.vhd
+#  Auteur     : Eric PERRET
+#  Date       : 2026-11-27
+#  Version    : 1.6
+#  Licence    : CC BY-NC 4.0
+#  Contenu    : banques 2 et 4 (GPIO) à 3,3 V, LVCMOS33 ; horloges sur entrées
+#               CLKIN ; JTAG et configuration sur leurs billes dédiées
+#  Historique : 1.0  2026-11-27  création
+#               1.1  2026-11-27  CAN en banque 4 (bord ouest), vidéo en banque 2
+#                                 nord-est, voyants A3/A4/A5 (banque 2)
+#               1.2  2026-11-28  bus CAN retourné (D0 en N1 … D11 en E1, OR en D1),
+#                                 voyants retirés (supprimés du schéma)
+#               1.3  2026-11-28  vid_d[4] en A18 (E17 enclavée)
+#               1.4  2026-11-28  PIC retiré : I²C maître FPGA vers l'ADV7391, enc_rst,
+#                                 liaison série rs_tx/rs_rx (MAX3232) vers le 8600MK2
+#               1.5  2026-11-30  horloge unique 50 MHz en H5 ; le FPGA fournit
+#                                 adc_clk (43,2 MHz, H4) et vid_clk (27 MHz, D15)
+#               1.6  2026-11-30  adc_clk à 42,8 MHz exacts (PLL fractionnaire)
+# ==============================================================================
+
+# horloge de référence 50 MHz (SiT8008, CLKIN_W_5 vers CCC_NW), banque 4
+set_io -port_name clk_50m      -pin_name H5  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+
+# CAN AD9236 : horloge 42,8 MHz fournie par le FPGA, données et dépassement, banque 4 (ouest)
+set_io -port_name adc_clk      -pin_name H4  -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+set_io -port_name {adc_d[0]}   -pin_name N1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[1]}   -pin_name M2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[2]}   -pin_name M1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[3]}   -pin_name L3  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[4]}   -pin_name L2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[5]}   -pin_name J2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[6]}   -pin_name G2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[7]}   -pin_name G1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[8]}   -pin_name F3  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[9]}   -pin_name F2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[10]}  -pin_name E2  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name {adc_d[11]}  -pin_name E1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+set_io -port_name adc_or       -pin_name D1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+
+# encodeur ADV7391 : horloge 27 MHz fournie par le FPGA, données BT.656, banque 2 (nord-est)
+set_io -port_name vid_clk      -pin_name D15 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+set_io -port_name {vid_d[0]}   -pin_name B20 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[1]}   -pin_name B21 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[2]}   -pin_name D17 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[3]}   -pin_name D18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[4]}   -pin_name A18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[5]}   -pin_name E18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[6]}   -pin_name F18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+set_io -port_name {vid_d[7]}   -pin_name G18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
+
+# I²C maître vers l'ADV7391 et reset de l'encodeur, banque 2, tirages 4,7 kΩ vers +3V3
+set_io -port_name enc_scl      -pin_name A19 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+set_io -port_name enc_sda      -pin_name A20 -fixed true -io_std LVCMOS33 -DIRECTION INOUT
+set_io -port_name enc_rst      -pin_name A17 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+
+# liaison série vers le 8600MK2 (correction Doppler) par MAX3232, banque 2
+set_io -port_name rs_tx        -pin_name A15 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+set_io -port_name rs_rx        -pin_name A14 -fixed true -io_std LVCMOS33 -DIRECTION INPUT
+
+# verrouillage du récepteur vers l'ESP32 (J1 LD), banque 2
+set_io -port_name rx_lock      -pin_name D16 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
