@@ -6,12 +6,14 @@
                (récepteur flottant de la page 16, classique et itératif 3 passes)
   Auteur     : Eric PERRET
   Date       : 2026-11-28
-  Version    : 1.0
+  Version    : 1.1
   Plateforme : Node.js, aucune librairie
   Licence    : CC BY-NC 4.0
   Usage      : node gen_fi.js <Eb/N0 dB> <paquets> [Δf kHz] [ppm] [inv 0/1] [graine]
-               → fi.bin (échantillons 12 bits, int16 LE), ref.txt (bilan)
+               → fi.bin (échantillons 12 bits, int16 LE), fi.txt (un échantillon par
+                 ligne, lu par tb_j2d_rx_front.vhd), ref.txt (bilan)
   Historique : 1.0  2026-11-28  création
+               1.1  2026-12-01  écrit aussi fi.txt pour le banc
 ================================================================================
 */
 const fs = require('fs');
@@ -32,6 +34,7 @@ const P = { paquet: paquetEssai, ebn0: ebn0, df: df, ppm: ppm, bfi: 2e6, ordre: 
 const N = Math.round(npk * 204 * 16 * R1.FS / R1.RS);
 const T = new R1.Emetteur(P), x = T.echantillons(N);
 fs.writeFileSync('fi.bin', Buffer.from(x.buffer));
+fs.writeFileSync('fi.txt', Array.from(x).join('\n') + '\n');
 
 // référence flottante
 function compter(ts, n) {
