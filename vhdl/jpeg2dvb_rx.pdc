@@ -1,11 +1,11 @@
 # ==============================================================================
 #  Nom        : jpeg2dvb_rx.pdc
-#  Projet     : JPEG2DVB, récepteur GMSK (FI 10,7 MHz → PAL)
+#  Projet     : JPEG2DVB, récepteur GMSK (FI 10,7 MHz → HDMI)
 #  Objet      : brochage du récepteur sur MPF050TC-FCSG325I, d'après le schéma
-#               rx-gmsk.sch.dxf (projet rx-gmsk) ; noms des ports du futur j2d_rx.vhd
+#               rx-gmsk.sch.dxf (projet rx-gmsk) ; noms des ports du futur j2d_rx.vhd ; sortie vidéo HDMI directe
 #  Auteur     : Eric PERRET
-#  Date       : 2026-11-27
-#  Version    : 1.6
+#  Date       : 2026-11-30
+#  Version    : 1.7
 #  Licence    : CC BY-NC 4.0
 #  Contenu    : banques 2 et 4 (GPIO) à 3,3 V, LVCMOS33 ; horloges sur entrées
 #               CLKIN ; JTAG et configuration sur leurs billes dédiées
@@ -20,6 +20,9 @@
 #               1.5  2026-11-30  horloge unique 50 MHz en H5 ; le FPGA fournit
 #                                 adc_clk (43,2 MHz, H4) et vid_clk (27 MHz, D15)
 #               1.6  2026-11-30  adc_clk à 42,8 MHz exacts (PLL fractionnaire)
+#               1.7  2026-11-30  sortie HDMI directe (planche hdmi) : ADV7391 retiré, 8 sorties TMDS
+#                                 LVCMOS33 sur les paires vraies GPIO12, 14, 16, 17 de la banque 2 ;
+#                                 vid_d, vid_clk, enc_scl, enc_sda et enc_rst supprimés
 # ==============================================================================
 
 # horloge de référence 50 MHz (SiT8008, CLKIN_W_5 vers CCC_NW), banque 4
@@ -41,21 +44,16 @@ set_io -port_name {adc_d[10]}  -pin_name E2  -fixed true -io_std LVCMOS33 -DIREC
 set_io -port_name {adc_d[11]}  -pin_name E1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
 set_io -port_name adc_or       -pin_name D1  -fixed true -io_std LVCMOS33 -DIRECTION INPUT
 
-# encodeur ADV7391 : horloge 27 MHz fournie par le FPGA, données BT.656, banque 2 (nord-est)
-set_io -port_name vid_clk      -pin_name D15 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
-set_io -port_name {vid_d[0]}   -pin_name B20 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[1]}   -pin_name B21 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[2]}   -pin_name D17 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[3]}   -pin_name D18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[4]}   -pin_name A18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[5]}   -pin_name E18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[6]}   -pin_name F18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-set_io -port_name {vid_d[7]}   -pin_name G18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 4
-
-# I²C maître vers l'ADV7391 et reset de l'encodeur, banque 2, tirages 4,7 kΩ vers +3V3
-set_io -port_name enc_scl      -pin_name A19 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
-set_io -port_name enc_sda      -pin_name A20 -fixed true -io_std LVCMOS33 -DIRECTION INOUT
-set_io -port_name enc_rst      -pin_name A17 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
+# sortie HDMI (planche hdmi : 270 Ω, BAV99, barrière Y2 1 nF), paires vraies de la banque 2,
+# chaque paire pilotée en complémentaire (bascules DDR des E/S)
+set_io -port_name tmds_d2_p    -pin_name E18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_d2_n    -pin_name F18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_d1_p    -pin_name A18 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_d1_n    -pin_name A19 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_d0_p    -pin_name A20 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_d0_n    -pin_name B19 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_ck_p    -pin_name B21 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
+set_io -port_name tmds_ck_n    -pin_name B20 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT -OUT_DRIVE 12
 
 # liaison série vers le 8600MK2 (correction Doppler) par MAX3232, banque 2
 set_io -port_name rs_tx        -pin_name A15 -fixed true -io_std LVCMOS33 -DIRECTION OUTPUT
